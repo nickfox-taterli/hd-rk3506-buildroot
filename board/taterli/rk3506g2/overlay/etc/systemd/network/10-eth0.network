@@ -1,0 +1,6 @@
+[Match]
+Name=eth0
+
+[Network]
+Address=192.168.31.150/24
+# Same-subnet only; no gateway is asserted.

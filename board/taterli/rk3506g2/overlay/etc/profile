@@ -1,0 +1,4 @@
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export PS1='root@rk3506:\w# '
+export PAGER='/bin/more'
+export EDITOR='/bin/vi'

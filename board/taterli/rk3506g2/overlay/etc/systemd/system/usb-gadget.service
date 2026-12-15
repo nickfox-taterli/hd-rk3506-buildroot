@@ -1,0 +1,12 @@
+[Unit]
+Description=RK3506 USB ECM+ACM gadget (configfs)
+After=systemd-modules-load.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/usb-gadget start
+ExecStop=/usr/bin/usb-gadget stop
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

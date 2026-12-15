@@ -1,0 +1,92 @@
+# TaterLi Headless RK3506G2 (SPI NAND, UBIFS, systemd, serial autologin)
+BR2_arm=y
+BR2_cortex_a7=y
+BR2_ARM_FPU_NEON_VFPV4=y
+# Bootlin armv7-eabihf glibc bleeding-edge: GCC 16, kernel headers 6.12.
+# systemd requires glibc and headers >= 5.14: musl is not allowed, the
+# bootlin stable branch declares headers 5.10, and distro toolchains
+# (apt crossbuild-essential, --with-sysroot=/) are rejected by Buildroot.
+BR2_TOOLCHAIN_EXTERNAL=y
+BR2_TOOLCHAIN_EXTERNAL_BOOTLIN=y
+BR2_TOOLCHAIN_EXTERNAL_BOOTLIN_ARMV7_EABIHF_GLIBC_BLEEDING_EDGE=y
+# Board files live in board/taterli/rk3506g2. The paths are relative to the
+# Buildroot top directory, so run make from there (make -C).
+BR2_PACKAGE_OVERRIDE_FILE="board/taterli/rk3506g2/local.mk"
+BR2_DL_DIR="$(CONFIG_DIR)/dl"
+BR2_PRIMARY_SITE="https://sources.buildroot.net"
+# System: systemd (udev, networkd, journald volatile) + serial autologin root.
+# Autologin, static network and the USB gadget run as units from the overlay.
+BR2_TARGET_GENERIC_HOSTNAME="rk3506"
+BR2_TARGET_GENERIC_ISSUE="rk3506 mainline buildroot"
+BR2_INIT_SYSTEMD=y
+# preset-all reads the build host preset files; the overlay ships its own
+# enablement symlinks instead.
+BR2_PACKAGE_SYSTEMD_SKIP_PRESET_ALL=y
+# BR2_PACKAGE_SYSTEMD_RESOLVED is not set
+# Headless serial board: no virtual console, no hwdb (saves ~23 MiB).
+# BR2_PACKAGE_SYSTEMD_VCONSOLE is not set
+BR2_PACKAGE_SYSTEMD_VCONSOLE_DEFAULT_KEYMAP=""
+# BR2_PACKAGE_SYSTEMD_HWDB is not set
+# BR2_TARGET_GENERIC_GETTY is not set
+BR2_ROOTFS_OVERLAY="board/taterli/rk3506g2/overlay"
+BR2_ROOTFS_POST_BUILD_SCRIPT="board/taterli/rk3506g2/post-build.sh"
+
+# Network / remote access (board 192.168.31.150/24, host .101, same /24)
+BR2_PACKAGE_DROPBEAR=y
+
+# mtd-utils: ubiformat/ubiattach are also pulled into the RAM rescue image
+BR2_PACKAGE_MTD=y
+
+# Dev / debug tools. Target keeps gdbserver (host side: gdb-multiarch);
+# full target gdb + the file magic database do not fit the 24 MiB UBI
+# install window.
+BR2_PACKAGE_GDB=y
+BR2_PACKAGE_GDB_SERVER=y
+# BR2_PACKAGE_GDB_DEBUGGER is not set
+BR2_PACKAGE_STRACE=y
+BR2_PACKAGE_HTOP=y
+BR2_PACKAGE_IPROUTE2=y
+# BR2_PACKAGE_IPROUTE2_TC is not set
+BR2_PACKAGE_ETHTOOL=y
+BR2_PACKAGE_USBUTILS=y
+BR2_PACKAGE_I2C_TOOLS=y
+BR2_PACKAGE_LIBGPIOD=y
+BR2_PACKAGE_LIBGPIOD_TOOLS=y
+BR2_PACKAGE_EVTEST=y
+BR2_PACKAGE_SYSSTAT=y
+# BR2_PACKAGE_FILE is not set
+BR2_PACKAGE_LESS=y
+
+# OP-TEE userland: supplicant + libteec + xtest + /lib/optee_armtz TAs
+BR2_TARGET_OPTEE_OS=y
+BR2_TARGET_OPTEE_OS_CUSTOM_VERSION=y
+BR2_TARGET_OPTEE_OS_CUSTOM_VERSION_VALUE="local"
+# BR2_TARGET_OPTEE_OS_SERVICES is not set
+# BR2_TARGET_OPTEE_OS_CORE is not set
+BR2_TARGET_OPTEE_OS_PLATFORM="rockchip"
+BR2_TARGET_OPTEE_OS_PLATFORM_FLAVOR="rk3506"
+BR2_TARGET_OPTEE_OS_ADDITIONAL_VARIABLES="PYTHON3=/usr/bin/python3"
+BR2_PACKAGE_OPTEE_CLIENT=y
+BR2_PACKAGE_OPTEE_CLIENT_AS_OS=y
+# optee-test stays at the packaged 4.9.0: master restructured the tree
+# (no ta/ host/ dirs) and the Buildroot package hooks no longer match;
+# xtest + TAs from 4.9 run fine against the 4.11 core (stable GP ABI)
+BR2_PACKAGE_OPTEE_TEST=y
+BR2_PACKAGE_OPTEE_TEST_LATEST=y
+BR2_INSTALL_LIBSTDCPP=y
+
+# Rootfs images: tar for archiving, ubinize .ubi for rescue-system install
+BR2_TARGET_TZ_ZONELIST="Asia/Shanghai"
+BR2_TARGET_ROOTFS_TAR=y
+BR2_TARGET_ROOTFS_UBIFS=y
+BR2_TARGET_ROOTFS_UBIFS_LEBSIZE=0x1F000
+BR2_TARGET_ROOTFS_UBIFS_MINIOSIZE=0x800
+BR2_TARGET_ROOTFS_UBIFS_MAXLEBCNT=1860
+BR2_TARGET_ROOTFS_UBIFS_RT_ZLIB=y
+BR2_TARGET_ROOTFS_UBI=y
+BR2_TARGET_ROOTFS_UBI_PEBSIZE=0x20000
+BR2_TARGET_ROOTFS_UBI_SUBSIZE=0
+# ubinize uses a fresh image sequence by default. Do not overlay this short
+# image on a populated UBI partition: use ubiformat from a rescue system.
+BR2_TARGET_ROOTFS_UBI_USE_CUSTOM_CONFIG=y
+BR2_TARGET_ROOTFS_UBI_CUSTOM_CONFIG_FILE="board/taterli/rk3506g2/ubinize.cfg"
