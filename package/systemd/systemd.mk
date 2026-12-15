@@ -838,10 +838,15 @@ define SYSTEMD_RM_CATALOG_UPDATE_SERVICE
 endef
 SYSTEMD_ROOTFS_PRE_CMD_HOOKS += SYSTEMD_RM_CATALOG_UPDATE_SERVICE
 
+# preset-all reads the host's own preset files, so what gets enabled would
+# depend on the build machine. Skip it and let the root filesystem ship
+# whatever enablement symlinks the overlay (or packages) provide.
+ifeq ($(BR2_PACKAGE_SYSTEMD_SKIP_PRESET_ALL),)
 define SYSTEMD_PRESET_ALL
 	$(HOST_DIR)/bin/systemctl --root=$(TARGET_DIR) preset-all
 endef
 SYSTEMD_ROOTFS_PRE_CMD_HOOKS += SYSTEMD_PRESET_ALL
+endif
 
 SYSTEMD_CONF_ENV = $(HOST_UTF8_LOCALE_ENV)
 SYSTEMD_NINJA_ENV = $(HOST_UTF8_LOCALE_ENV)

@@ -635,3 +635,13 @@ config BR2_PACKAGE_SYSTEMD_VMSPAWN
 	  https://www.freedesktop.org/software/systemd/man/systemd-vmspawn.html
 
 endif
+
+config BR2_PACKAGE_SYSTEMD_SKIP_PRESET_ALL
+	bool "skip systemctl preset-all"
+	help
+	  Do not run systemctl preset-all at image build time. preset-all
+	  reads the build host's preset files, so enabled units would depend
+	  on the machine building the image. Skip it when the image ships
+	  its own enablement symlinks (rootfs overlay or package hooks).
+
+	  https://www.freedesktop.org/software/systemd/man/systemctl.html#preset
