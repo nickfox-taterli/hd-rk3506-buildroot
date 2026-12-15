@@ -1,0 +1,10 @@
+[Unit]
+Description=OP-TEE supplicant (tee-supplicant)
+Documentation=https://github.com/OP-TEE/optee_client
+
+[Service]
+ExecStart=/usr/bin/tee-supplicant /dev/teepriv0
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

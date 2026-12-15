@@ -1,0 +1,7 @@
+[Match]
+OriginalName=eth0
+
+[Link]
+# No provisioned MAC on this board; pin a stable locally administered one.
+MACAddressPolicy=none
+MACAddress=02:52:4b:35:06:01

@@ -1,0 +1,47 @@
+#!/bin/sh
+# RK3506 USB OTG0 gadget: ECM + ACM maintenance channel (configfs, fixed MAC).
+# Host sees 2207:350a; usb0 gets its address from networkd (20-usb0.network);
+# ACM is /dev/ttyGS0 on the board.
+GADGET=/sys/kernel/config/usb_gadget/g1
+
+start_gadget() {
+    [ -d /sys/kernel/config/usb_gadget ] || mount -t configfs none /sys/kernel/config
+    [ -d /sys/kernel/config/usb_gadget ] || modprobe libcomposite 2>/dev/null
+    [ -d /sys/kernel/config/usb_gadget ] || return 1
+    mkdir -p $GADGET || return 1
+    cd $GADGET || return 1
+    echo 0x2207 > idVendor
+    echo 0x350a > idProduct
+    mkdir -p strings/0x409
+    echo "rk3506-mainline" > strings/0x409/manufacturer
+    echo "rk3506 buildroot gadget" > strings/0x409/product
+    mkdir -p functions/ecm.usb0 functions/acm.GS0
+    echo 02:00:5e:10:00:01 > functions/ecm.usb0/dev_addr
+    echo 02:00:5e:10:00:02 > functions/ecm.usb0/host_addr
+    mkdir -p configs/c.1/strings/0x409
+    echo "ECM+ACM" > configs/c.1/strings/0x409/configuration
+    echo 500 > configs/c.1/MaxPower
+    ln -sf functions/ecm.usb0 configs/c.1/ 2>/dev/null
+    ln -sf functions/acm.GS0 configs/c.1/ 2>/dev/null
+    UDC=$(ls /sys/class/udc 2>/dev/null | head -1)
+    [ -n "$UDC" ] || { echo "usb-gadget: no UDC"; return 1; }
+    echo "$UDC" > UDC
+    echo "usb-gadget: ECM+ACM on $UDC (usb0, /dev/ttyGS0)"
+}
+
+stop_gadget() {
+    [ -d $GADGET ] || return 0
+    echo "" > $GADGET/UDC 2>/dev/null
+    rm -f $GADGET/configs/c.1/ecm.usb0 $GADGET/configs/c.1/acm.GS0
+    rmdir $GADGET/configs/c.1/strings/0x409 $GADGET/configs/c.1 \
+          $GADGET/functions/ecm.usb0 $GADGET/functions/acm.GS0 \
+          $GADGET/strings/0x409 $GADGET 2>/dev/null
+    echo "usb-gadget: stopped"
+}
+
+case "$1" in
+    start)   start_gadget ;;
+    stop)    stop_gadget ;;
+    restart) stop_gadget; sleep 1; start_gadget ;;
+    *)       echo "usage: $0 start|stop|restart" ;;
+esac

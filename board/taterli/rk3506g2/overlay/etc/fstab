@@ -1,0 +1,5 @@
+# /data and /var live on the writable UBIFS rootfs.  Temporary runtime
+# directories remain in RAM and are recreated on boot.
+tmpfs      /tmp     tmpfs   mode=1777          0 0
+tmpfs      /run     tmpfs   mode=0755          0 0
+tmpfs      /dev/shm tmpfs   mode=1777          0 0
